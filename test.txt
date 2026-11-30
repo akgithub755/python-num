@@ -1,35 +1,70 @@
-.exec-details {
-    max-width: 380px;
-    max-height: 4.2rem;
-    overflow: hidden;
-    font-size: 0.78rem;
-    line-height: 1.25;
+@onmousedown="@(e => StartSelection(week))"
+
+@onmousedown="@(e => StartSelection(week, e))"
+
+private int? anchorCode;   // last plainly-clicked row, used for shift+click range
+
+
+private void StartSelection(PeriodicitesDeliveryResponseDto item, MouseEventArgs e)
+{
+    if (Disabled) return;
+
+    // Shift+click: select everything between the anchor row and this row
+    if (e.ShiftKey && anchorCode.HasValue)
+    {
+        var start = Weeks.FindIndex(x => x.Code == anchorCode.Value);
+        var end   = Weeks.FindIndex(x => x.Code == item.Code);
+
+        if (start >= 0 && end >= 0)
+        {
+            if (start > end) (start, end) = (end, start);
+
+            var changed = false;
+            for (var i = start; i <= end; i++)
+                changed |= SelectedCodes.Add(Weeks[i].Code);
+
+            if (changed) NotifySelection();
+        }
+
+        isDragging = false;   // so mouseenter/mouseup don't also act
+        hasMoved = false;
+        dragStartCode = null;
+        return;
+    }
+
+    // Normal click or drag start (existing behaviour)
+    isDragging = true;
+    hasMoved = false;
+    dragStartCode = item.Code;
+    anchorCode = item.Code;   // remember as anchor for the next shift+click
 }
 
-.exec-details .param-card {
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    white-space: normal;
-    word-break: break-word;
+
+protected override void OnParametersSet()
+{
+    if (SelectedCodes.Count == 0)
+        anchorCode = null;
 }
 
-.exec-details .custom-badge {
-    padding: 1px 6px;
-    font-size: 0.72rem;
-}
 
-.exec-details .d-flex {
-    margin-bottom: 2px !important;
-}
+<div id="grid-scroll"
+     tabindex="-1"
+     style="user-select:none;"
+     class="@(Disabled ? "grid-disabled" : "")" @onmouseup="EndSelection" @onmouseleave="EndSelection">
 
-/* show everything on hover */
-.exec-details:hover {
-    max-height: none;
-    overflow: visible;
-}
-.exec-details:hover .param-card {
-    -webkit-line-clamp: unset;
-    display: block;
+
+<div class="mt-2 flex justify-end">
+    <button type="button" class="btn-link text-sm"
+            @onclick="ResetWeekSelection"
+            disabled="@(!SelectedWeekCodes.Any())">
+        <i class="fas fa-undo" aria-hidden="true"></i>
+        <span>Reset</span>
+    </button>
+</div>
+
+
+private void ResetWeekSelection()
+{
+    SelectedWeekCodes = new HashSet<int>();   // new instance so the child grid refreshes
+    StateHasChanged();
 }
