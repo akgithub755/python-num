@@ -1,58 +1,238 @@
-.top-menu {
-    display: flex;
-    align-items: stretch;   /* keep: the item stays full height so the dropdown has no hover gap */
-    height: 100%;
-    margin-left: 24px;      /* was 45px */
-    gap: 4px;               /* was 12px */
-}
+1. Executive Summary
+Recommended stack: Django 5.2 LTS + Django REST Framework, PostgreSQL, a server-rendered core with HTMX/Alpine for most screens (React only if you need a rich board/Kanban UI), Redis, Celery, Nginx, Gunicorn, Docker Compose, Prometheus + Grafana. A modular monolith.
+The honest headline on cost: open-source frameworks remove licence fees, not cost. Building a Jira-class product costs roughly ₹50 lakh up front plus ₹10–30 lakh per year to maintain. On that basis a custom build does not pay back against Jira Standard below roughly 400 users, and breaks even against Jira Premium at roughly 120–150 users (section 12). If the real goal is low cost with no licence lock-in, also evaluate adopting a self-hosted open-source product (Zammad, GLPI, Znuny, Redmine, OpenProject, Plane) and extending it. That route can cost a fraction of a custom build. Decide this before Phase 1.
+Please confirm before I proceed: (1) expected user count, (2) whether you need software-project features (sprints, boards) or mainly IT/service desk, (3) in-house developer capacity, (4) whether the build-vs-adopt question above is settled.
+2. Technology Evaluation
+I judge each option on maturity, upgrade path, licence, community and fit. Versions and LTS dates change, so verify them on the official sites at project start; I have not re-verified every version number here.
+2.1 Backend
+Criterion
+Django + DRF
+FastAPI
+Flask
+Auth, sessions, permissions
+Built in
+Add libraries
+Add libraries
+ORM and migrations
+Built in, excellent
+SQLAlchemy + Alembic
+SQLAlchemy + Alembic
+Admin interface
+Built in (large time saver)
+None
+Third-party
+LTS releases
+Yes (about 3 years each)
+No
+No
+Backward-compat culture
+Very strong, documented deprecation cycle
+Younger, faster-moving
+Stable but minimal
+Background jobs
+Celery (mature)
+Celery/ARQ
+Celery
+Fit for a 10–15 year CRUD-heavy, permission-heavy business app
+Best
+Good for APIs, more assembly
+Needs most assembly
+Decision: Django LTS + DRF. A ticketing system is mostly relational data, permissions, workflows and an admin back office, which is exactly what Django bundles. FastAPI's async advantage matters little here. Always run on a currently supported LTS and plan to hop LTS-to-LTS.
+2.2 Frontend
+Option
+Complexity
+Long-term risk
+Fit
+Django templates + HTMX + Alpine.js
+Low
+Very low (tiny libraries, plain HTML)
+Excellent for lists, forms, detail pages, dashboards
+React
+Medium–high
+Medium (ecosystem churn, build tooling)
+Best for drag-and-drop boards, rich editors
+Vue
+Medium
+Medium
+Good, smaller ecosystem
+Angular
+High
+Medium (major-version migrations)
+Heavy for this need
+Decision: start with Django templates + HTMX for 80% of screens, keep the REST API clean and versioned, and add a small React island only for the Kanban board and rich-text editor. This keeps the team to one primary language and avoids a full SPA toolchain to maintain for 15 years. If you already have React developers and want a full SPA, it is a valid choice; the API-first design supports it.
+2.3 Database
 
-.top-menu-item {
-    position: relative;
-    display: flex;
-    align-items: center;
-}
+PostgreSQL
+MySQL
+MariaDB
+Licence
+PostgreSQL (permissive)
+GPL, Oracle-owned
+GPL
+Partitioning, JSONB, full-text, CTEs
+Excellent
+Adequate
+Adequate
+Row-level security
+Yes
+No
+No
+Django feature support
+Best (full-text, JSON, constraints, exclusion)
+Good
+Good
+Decision: PostgreSQL. Annual major releases, 5-year support per major, a neutral governance model, and features this app benefits from (partial indexes, JSONB for custom fields, built-in full-text search, partitioning, row-level security).
+2.4 Supporting components: mandatory, optional, later
+Component
+Choice
+Status
+Web server
+Nginx
+Mandatory
+App server
+Gunicorn
+Mandatory
+Background jobs
+Celery
+Mandatory (email, SLA timers, exports)
+Broker/cache
+Redis (Valkey is a compatible fork if licensing concerns you)
+Mandatory for Celery; caching optional at first
+Containers
+Docker + Compose
+Mandatory
+Auth
+Django auth + optional SSO via OIDC/SAML library
+Mandatory; Keycloak only if you need a central identity provider
+File storage
+Local disk or NFS volume
+Start here; MinIO/S3-compatible later, behind django-storages
+Search
+PostgreSQL full-text
+Start here; OpenSearch only past several million tickets with heavy search
+Monitoring
+Prometheus + Grafana, Sentry (self-hosted) optional
+Optional at small scale
+Logging
+JSON logs to files; Loki later
+Optional
+API docs
+drf-spectacular (OpenAPI/Swagger)
+Mandatory, free
+Testing
+pytest, pytest-django, factory_boy
+Mandatory
+CI/CD
+GitHub Actions or self-hosted GitLab CI
+Mandatory
+Kubernetes
+Not used
+Only if you outgrow a few hosts
+Microservices
+Not used
+See below
+Modular monolith vs microservices: Microservices add network failure modes, distributed transactions and operations overhead that a team of 3–5 cannot justify. Use strict module boundaries inside one deployable. Because modules talk only through service functions and domain events, any module (notifications, reporting) can later be extracted if scale demands.
+3. Architecture
+User (browser)
+   │  HTTPS
+   ▼
+Nginx (TLS, static files, rate limiting, gzip)
+   │
+   ▼
+Gunicorn → Django app (modular monolith)
+   │   ├─ API layer (DRF views, serializers, permissions)
+   │   ├─ Service layer (business rules, workflow engine, SLA engine)
+   │   └─ Data layer (Django ORM, repositories where needed)
+   │
+   ├──► PostgreSQL (primary data, audit, history)
+   ├──► Redis ──► Celery workers ──► SMTP (email), exports, SLA timers
+   ├──► File storage (attachments, virus-scan before release)
+   └──► Prometheus / Grafana / log files
 
-/* Main menu button/link - same look as .user-menu-button */
-.top-menu-link {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 12px;
-    border: none;
-    border-radius: 7px;
-    background: transparent;
-    color: #334155;
-    text-decoration: none;
-    font-size: 14px;
-    font-weight: 400;
-    line-height: 1.25;
-    white-space: nowrap;
-    cursor: pointer;
-    transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.top-menu-link:hover,
-.top-menu-item:hover > .top-menu-link,   /* stays highlighted while its dropdown is open */
-.top-menu-link.active {
-    background: #f0fdfa;
-    color: #004a52;
-}
-
-.top-menu-link > i:first-child {
-    color: #03acba;
-}
-
-
-button.top-menu-link {
-    font-family: inherit;
-    font-weight: 400;
-    margin: 0;
-}
-
-
-.menu-chevron {
-    font-size: 10px;
-    color: #94a3b8;
-    margin-left: 2px;
-    transition: transform 0.2s ease;
-}
+Backups: nightly pg_dump + WAL archiving (pgBackRest or WAL-G) → encrypted copy off-site
+Request flow example (create ticket): browser → Nginx → Gunicorn → permission check → TicketService.create() opens a transaction, writes the ticket, history and audit rows, evaluates assignment rules, computes SLA due dates, then commits and enqueues a notification task. The user gets a response immediately; Celery sends the email afterwards.
+Key design rules for longevity
+• Views are thin; all business rules live in the service layer.
+• Modules do not import each other's models directly; they call each other's services.
+• Cross-module reactions use internal domain events (for example ticket_status_changed), so notification and SLA code never clutter ticket code.
+• Every external integration (email, storage, SSO) sits behind an interface so it can be replaced.
+• The REST API is versioned from day one (/api/v1/).
+4. Project Structure
+ticketing_system/
+├── backend/
+│   ├── config/               # settings split: base / dev / prod, urls, celery, wsgi
+│   ├── apps/
+│   │   ├── accounts/         # users, roles, permissions, SSO
+│   │   ├── organization/     # departments, teams
+│   │   ├── projects/
+│   │   ├── tickets/          # models, services, selectors, api, admin
+│   │   ├── workflows/        # definitions, transitions, rule engine
+│   │   ├── sla/              # policies, calendars, timers, breaches
+│   │   ├── notifications/
+│   │   ├── reporting/        # read-only queries, exports
+│   │   └── audit/            # append-only log
+│   ├── common/               # base models, pagination, exceptions, utils
+│   ├── integrations/         # email, storage, sso adapters
+│   ├── tests/                # unit, integration, permission, load
+│   └── manage.py
+├── frontend/                 # templates, static, HTMX partials; optional React islands
+├── infrastructure/
+│   ├── docker/  nginx/  monitoring/  backup/
+├── documentation/            # ADRs (architecture decision records), runbooks
+├── scripts/
+├── .github/workflows/        # CI
+├── docker-compose.yml
+└── README.md
+Improvements over the sketch you gave: each app has services.py (writes), selectors.py (reads) and api/; an integrations/ adapter folder isolates replaceable parts; and an ADR folder in documentation records why every major choice was made.
+5. Security Architecture
+Area
+Approach
+Passwords
+Argon2 hasher, Django password validators, lockout after repeated failures
+Sessions vs JWT
+Server-side sessions with secure, HttpOnly, SameSite cookies for the web UI; short-lived tokens only for API clients. Sessions are simpler to revoke.
+RBAC
+Roles map to Django groups and permissions; object-level checks via django-guardian or a custom policy layer
+CSRF / XSS / SQLi
+Django CSRF middleware, auto-escaping templates, sanitise rich text (nh3/bleach), ORM parameterised queries only, strict Content-Security-Policy
+Rate limiting
+Nginx limit_req plus DRF throttling on login, reset and API
+File uploads
+Extension and MIME allow-list, size limit, random storage names, served via authenticated download view, optional ClamAV scan
+Password reset
+Single-use signed tokens, short expiry, no account enumeration
+HTTPS
+Let's Encrypt (free), HSTS
+Secrets
+Environment variables or Docker secrets; never in git; rotate on staff changes
+DB access
+App role with least privilege, DB not exposed publicly, TLS between app and DB
+Audit
+Append-only table; the application DB role has INSERT and SELECT but no UPDATE or DELETE
+Backups
+Encrypted at rest (age/GPG), restore-tested quarterly
+Department and project isolation: every ticket carries department_id and project_id. All reads go through a single TicketQuerySet.visible_to(user) method that filters by the user's memberships and role. Never write ad hoc filters in views. For defence in depth, PostgreSQL row-level security can enforce the same rule at the database layer. Permission tests must assert that user A can never see department B's tickets.
+6. Performance and Scalability
+Stage
+Users / Tickets
+What you need
+Small
+25 / 50k
+One server, one Postgres, indexes on foreign keys and status/assignee/created, pagination
+Medium
+100 / 500k
+Redis caching for dashboards, Celery for all emails/exports, PgBouncer, tuned Postgres memory, proper slow-query logging
+Large
+500 / 5M
+Separate DB host, 2+ app instances behind Nginx, materialised/summary tables for reports, attachments to MinIO/S3-compatible storage, read replica for reporting
+Enterprise
+2,000 / 20M
+Partition ticket_history, audit_logs, notifications by month; archive closed tickets older than N years; OpenSearch if search latency demands; HA Postgres (Patroni)
+Do not build the later stages up front. Add them when monitoring shows the trigger (for example p95 query time over 300 ms, or dashboard load over 2 s). Always use keyset or capped offset pagination, never unbounded list queries, and avoid N+1 queries with select_related/prefetch_related.
+7. Deployment
+Option A: Self-hosted on your own server
+• Ubuntu LTS server, Docker Compose stack (nginx, web, worker, beat, postgres, redis).
+• Starting spec for up to ~100 users: 4 vCPU, 16 GB RAM, 200 GB SSD (RAID 1), UPS, a second disk or NAS for backups.
+• Maintenance: monthly OS patching, quarterly restore test, UPS and power are on you.
+• Weakness: a single machine is a single point of failure, and office power/internet is often the weakest link.
+Option B: Low-cost cloud VPS
