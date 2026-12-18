@@ -59,3 +59,48 @@ Python is my core skill, so I treat this as a continuing commitment.
 I rate my performance a 4. I met all four annual goals and delivered every assigned task with consistent quality, accuracy, and ownership. I took on Blazor and C# beyond my primary Python expertise, kept strong professional discipline and communication, and invested in business knowledge, data engineering, and security. My project volume was limited, and I see room to grow in depth, documentation, and contribution. I believe the consistency and quality of my work, and my willingness to adapt, support this rating.
 
 A candid note: the portal defines a 4 as excellent in both quality and quantity. Your case rests on quality, adaptability, and goal completion, so that's what the comment emphasizes. If you'd feel more comfortable, a 3 with strong comments is also defensible. A 4 is credible as long as you fill in real examples.
+
+
+
+
+
+1.1 Greatest accomplishments
+Shop Attributes: knowledge transfer and continuity. When a teammate was leaving, I took over more than 20 ETL processes (extract, transform, load into the database), each with its own shared drive and set of Python files. I completed the knowledge transfer and the reverse KT in about six weeks, so I could own these processes independently.
+Project Aurora: data validation. I analysed the Aurora survey data using Python data analysis libraries. I built validation scripts that reconciled the figures already loaded in the database and cross-checked them against the KPI logs table, which improved confidence in data accuracy.
+OnDemandLaunch: front-end delivery. I fixed UI issues and bugs, added newer UI features across multiple pages, made pages responsive, and applied cosmetic improvements across the application. [Add the framework, e.g. Blazor, if applicable]
+Quick turnaround on ad hoc work. I completed the smaller assignments Senthil gave me within short timelines, alongside project work.
+Breadth across the stack. In one year I worked on Python data pipelines, data validation, and front-end development.
+Updated goal justifications
+
+1. Gain and Demonstrate Strong Business Knowledge
+
+Learned the business logic behind 20+ Shop Attributes processes well enough to take ownership through KT.
+Understood the Aurora survey data and KPI logic well enough to design validation checks, rather than only running scripts.
+Applied that context to deliver work that matched business needs. [Add one example of a business rule you caught or clarified]
+
+2. Strengthen Front End .NET Development Expertise
+
+Applied front-end skills on OnDemandLaunch across multiple pages: new UI features, bug fixes, responsive layouts, and cosmetic updates. [Confirm Blazor/C# was used here]
+Moved from 20% to the 100% target through real project work, not only self-study.
+Still deepening advanced C# and architecture, which I'll continue next year.
+
+3. Uphold Workplace Professionalism and Operational Discipline
+
+Completed a structured KT and reverse KT within a tight timeline, communicating progress along the way.
+Completed Senthil's ad hoc assignments promptly.
+Logged hours on time, met reporting timelines, responded promptly to emails and calls, and gave 2-3 weeks' notice of planned leave.
+
+4. Enhance Data Engineering, Security and AI Capabilities in Python
+
+Gained hands-on experience with Python ETL across 20+ processes in Shop Attributes.
+Built validation scripts in Aurora using Python data analysis libraries, with checks against database loads and KPI logs.
+[Add any security or AI-assisted development work you actually did. If there was none, I'd word this goal more modestly.]
+3.1 Performance rating comment (4, Above Expectations)
+
+I rate my performance a 4. I met all four annual goals and delivered across three areas: front-end work on OnDemandLaunch, ETL ownership on Shop Attributes, and data validation on Project Aurora. Taking over 20+ processes through knowledge transfer in about six weeks, and building reconciliation scripts against database loads and KPI logs, went beyond routine task execution. I adapted across Python and front-end technologies and kept strong communication and discipline throughout. My project volume was limited, and I want to grow in technical depth, documentation, and knowledge sharing.
+
+Two quick checks
+Outcomes: Did anything go wrong after the Shop Attributes handover, or did the processes run smoothly? If smoothly, I can add that. Likewise, did the Aurora scripts catch any mismatches? That would be a strong point.
+Wording: I wrote "about six weeks" for your one and a half months. Tell me if you'd prefer your original phrasing.
+
+I haven't claimed any outcomes you didn't mention, such as defects caught or time saved. If you have those, send them and I'll add them.
